@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz BANT – CI Itapema</title>
+<style>
+  :root {
+    --navy: #0A2342;
+    --teal: #0E6E77;
+    --gold: #C9A84C;
+    --light: #F0F4F8;
+    --white: #FFFFFF;
+    --green: #1A7A4A;
+    --red: #C0392B;
+    --gray: #6B7A8D;
+    --border: #D1DAE6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--light); color: var(--navy); min-height: 100vh; }
+
+  /* HEADER */
+  header { background: var(--navy); color: var(--white); padding: 18px 32px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 12px rgba(0,0,0,0.18); position: sticky; top: 0; z-index: 100; }
+  header .logo { font-size: 1.3rem; font-weight: 700; letter-spacing: .5px; }
+  header .logo span { color: var(--gold); }
+  header .subtitle { font-size: .8rem; opacity: .7; margin-top: 2px; }
+  .btn-admin { background: transparent; border: 1.5px solid var(--gold); color: var(--gold); padding: 7px 18px; border-radius: 6px; font-size: .85rem; cursor: pointer; transition: background .2s; }
+  .btn-admin:hover { background: rgba(201,168,76,.12); }
+
+  /* TABS */
+  .tabs { display: flex; background: var(--white); border-bottom: 2px solid var(--border); }
+  .tab { padding: 13px 28px; font-size: .9rem; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; color: var(--gray); transition: color .2s, border-color .2s; }
+  .tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* QUIZ */
+  .quiz-wrap { max-width: 820px; margin: 0 auto; padding: 36px 20px 60px; }
+  .intro-card { background: var(--white); border-radius: 14px; padding: 40px 48px; box-shadow: 0 2px 16px rgba(10,35,66,.08); text-align: center; margin-bottom: 32px; }
+  .intro-card h1 { font-size: 2rem; margin-bottom: 8px; }
+  .intro-card .gold { color: var(--gold); }
+  .intro-card p { color: var(--gray); margin-top: 12px; font-size: 1rem; line-height: 1.6; }
+  .bant-pills { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
+  .pill { background: var(--navy); color: var(--white); padding: 6px 18px; border-radius: 20px; font-size: .85rem; font-weight: 700; letter-spacing: .5px; }
+  .pill.b { background: #C9A84C; color: var(--navy); }
+  .pill.a { background: #0E6E77; }
+  .pill.n { background: #1A5276; }
+  .pill.t { background: #6C3483; }
+  .name-block { margin: 28px 0 0; }
+  .name-block label { display: block; font-weight: 600; margin-bottom: 8px; font-size: .95rem; }
+  .name-block input { width: 100%; padding: 13px 16px; border: 2px solid var(--border); border-radius: 8px; font-size: 1rem; transition: border-color .2s; outline: none; }
+  .name-block input:focus { border-color: var(--teal); }
+  .btn-start { display: block; width: 100%; margin-top: 20px; background: var(--teal); color: var(--white); border: none; padding: 15px; border-radius: 9px; font-size: 1.05rem; font-weight: 700; cursor: pointer; transition: background .2s; }
+  .btn-start:hover { background: #0a585f; }
+
+  /* PROGRESS */
+  .progress-wrap { margin-bottom: 28px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: .82rem; color: var(--gray); margin-bottom: 6px; }
+  .progress-bar { background: var(--border); border-radius: 8px; height: 8px; overflow: hidden; }
+  .progress-fill { background: linear-gradient(90deg, var(--teal), var(--gold)); height: 100%; border-radius: 8px; transition: width .4s ease; }
+
+  /* SECTION LABEL */
+  .section-label { display: inline-block; padding: 4px 14px; border-radius: 20px; font-size: .78rem; font-weight: 700; letter-spacing: .7px; margin-bottom: 14px; text-transform: uppercase; }
+  .sec-b { background: rgba(201,168,76,.15); color: #8B6914; }
+  .sec-a { background: rgba(14,110,119,.12); color: var(--teal); }
+  .sec-n { background: rgba(26,82,118,.12); color: #1A5276; }
+  .sec-t { background: rgba(108,52,131,.12); color: #6C3483; }
+  .sec-d { background: rgba(10,35,66,.1); color: var(--navy); }
+
+  /* QUESTION */
+  .question-card { background: var(--white); border-radius: 14px; padding: 34px 40px; box-shadow: 0 2px 16px rgba(10,35,66,.08); margin-bottom: 20px; animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .question-card h2 { font-size: 1.12rem; line-height: 1.6; margin-bottom: 24px; }
+  .question-card .q-num { color: var(--gold); font-weight: 700; margin-right: 6px; }
+  .options { display: flex; flex-direction: column; gap: 11px; }
+  .option { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 2px solid var(--border); border-radius: 9px; cursor: pointer; transition: border-color .2s, background .2s; font-size: .95rem; line-height: 1.5; }
+  .option:hover { border-color: var(--teal); background: rgba(14,110,119,.04); }
+  .option.selected { border-color: var(--teal); background: rgba(14,110,119,.08); }
+  .option.correct { border-color: var(--green); background: rgba(26,122,74,.08); }
+  .option.wrong { border-color: var(--red); background: rgba(192,57,43,.07); }
+  .opt-letter { min-width: 28px; height: 28px; background: var(--light); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .82rem; color: var(--gray); flex-shrink: 0; }
+  .option.selected .opt-letter { background: var(--teal); color: var(--white); }
+  .option.correct .opt-letter { background: var(--green); color: var(--white); }
+  .option.wrong .opt-letter { background: var(--red); color: var(--white); }
+  .feedback { margin-top: 16px; padding: 13px 16px; border-radius: 8px; font-size: .9rem; line-height: 1.5; display: none; }
+  .feedback.show { display: block; }
+  .feedback.ok { background: rgba(26,122,74,.1); border-left: 4px solid var(--green); color: #145a32; }
+  .feedback.err { background: rgba(192,57,43,.09); border-left: 4px solid var(--red); color: #922b21; }
+  .nav-btns { display: flex; gap: 12px; margin-top: 22px; justify-content: flex-end; }
+  .btn-nav { padding: 11px 28px; border-radius: 8px; border: none; font-size: .95rem; font-weight: 600; cursor: pointer; transition: background .2s; }
+  .btn-next { background: var(--teal); color: var(--white); }
+  .btn-next:hover { background: #0a585f; }
+  .btn-next:disabled { background: var(--border); color: var(--gray); cursor: not-allowed; }
+  .btn-prev { background: transparent; border: 2px solid var(--border); color: var(--gray); }
+  .btn-prev:hover { border-color: var(--gray); }
+
+  /* RESULTADO */
+  .result-card { background: var(--white); border-radius: 14px; padding: 48px 48px 40px; box-shadow: 0 2px 16px rgba(10,35,66,.08); text-align: center; }
+  .score-circle { width: 140px; height: 140px; border-radius: 50%; margin: 0 auto 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 2.6rem; font-weight: 800; border: 8px solid var(--gold); color: var(--navy); background: var(--light); }
+  .score-circle small { font-size: .7rem; font-weight: 600; opacity: .7; }
+  .result-card h2 { font-size: 1.5rem; margin-bottom: 10px; }
+  .result-card .msg { color: var(--gray); margin-bottom: 28px; font-size: 1rem; line-height: 1.6; }
+  .breakdown { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 24px 0; text-align: left; }
+  .bk-item { background: var(--light); border-radius: 9px; padding: 14px 18px; }
+  .bk-item .bk-label { font-size: .78rem; text-transform: uppercase; font-weight: 700; color: var(--gray); letter-spacing: .5px; }
+  .bk-item .bk-val { font-size: 1.4rem; font-weight: 800; margin-top: 4px; color: var(--navy); }
+  .btn-restart { background: var(--navy); color: var(--white); border: none; padding: 13px 36px; border-radius: 9px; font-size: .95rem; font-weight: 700; cursor: pointer; margin-top: 8px; transition: background .2s; }
+  .btn-restart:hover { background: #162d53; }
+
+  /* ADMIN */
+  .admin-wrap { max-width: 980px; margin: 0 auto; padding: 36px 20px 60px; }
+  .admin-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+  .admin-header h2 { font-size: 1.4rem; }
+  .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-refresh { background: var(--teal); color: var(--white); border: none; padding: 9px 22px; border-radius: 8px; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background .2s; }
+  .btn-refresh:hover { background: #0a585f; }
+  .btn-export { background: transparent; border: 2px solid var(--teal); color: var(--teal); padding: 9px 20px; border-radius: 8px; font-size: .85rem; font-weight: 600; cursor: pointer; transition: background .2s; }
+  .btn-export:hover { background: rgba(14,110,119,.07); }
+  .btn-setup { background: var(--gold); color: var(--navy); border: none; padding: 9px 20px; border-radius: 8px; font-size: .85rem; font-weight: 700; cursor: pointer; transition: background .2s; }
+  .btn-setup:hover { background: #b8932e; }
+  .admin-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card { background: var(--white); border-radius: 12px; padding: 24px 22px; box-shadow: 0 2px 10px rgba(10,35,66,.07); text-align: center; }
+  .stat-card .sv { font-size: 2.4rem; font-weight: 800; color: var(--teal); }
+  .stat-card .sl { font-size: .82rem; color: var(--gray); margin-top: 4px; font-weight: 600; }
+  .results-table { background: var(--white); border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(10,35,66,.07); }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--navy); color: var(--white); }
+  thead th { padding: 14px 18px; text-align: left; font-size: .85rem; letter-spacing: .3px; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--light); }
+  tbody td { padding: 13px 18px; font-size: .9rem; }
+  .badge { display: inline-block; padding: 3px 12px; border-radius: 12px; font-size: .78rem; font-weight: 700; }
+  .badge-a { background: rgba(26,122,74,.12); color: var(--green); }
+  .badge-b { background: rgba(201,168,76,.15); color: #8B6914; }
+  .badge-c { background: rgba(192,57,43,.1); color: var(--red); }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--gray); }
+  .empty-state h3 { font-size: 1.1rem; margin-bottom: 8px; }
+
+  /* BANNER CONFIGURAÇÃO */
+  .config-banner { background: linear-gradient(135deg, #fff8e7, #fff3cc); border: 2px solid var(--gold); border-radius: 12px; padding: 20px 24px; margin-bottom: 24px; display: flex; align-items: center; gap: 16px; }
+  .config-banner .cb-icon { font-size: 2rem; flex-shrink: 0; }
+  .config-banner .cb-text { flex: 1; }
+  .config-banner .cb-text strong { display: block; margin-bottom: 4px; color: var(--navy); }
+  .config-banner .cb-text span { font-size: .88rem; color: var(--gray); }
+  .config-banner button { background: var(--gold); color: var(--navy); border: none; padding: 10px 20px; border-radius: 8px; font-weight: 700; font-size: .88rem; cursor: pointer; white-space: nowrap; }
+
+  /* MODAL SENHA */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(10,35,66,.55); backdrop-filter: blur(4px); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal-box { background: var(--white); border-radius: 16px; padding: 40px 40px 32px; width: 380px; max-width: 92vw; box-shadow: 0 8px 40px rgba(10,35,66,.22); text-align: center; animation: fadeIn .25s ease; }
+  .modal-box .lock-icon { font-size: 2.4rem; margin-bottom: 12px; }
+  .modal-box h3 { font-size: 1.2rem; margin-bottom: 6px; }
+  .modal-box p { font-size: .88rem; color: var(--gray); margin-bottom: 22px; }
+  .modal-box input { width: 100%; padding: 13px 16px; border: 2px solid var(--border); border-radius: 8px; font-size: 1.1rem; letter-spacing: 4px; text-align: center; outline: none; transition: border-color .2s; }
+  .modal-box input:focus { border-color: var(--teal); }
+  .modal-box input.error { border-color: var(--red); animation: shake .3s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  .modal-error { color: var(--red); font-size: .82rem; margin-top: 8px; min-height: 18px; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-modal-ok { flex: 1; background: var(--teal); color: var(--white); border: none; padding: 12px; border-radius: 8px; font-size: .95rem; font-weight: 700; cursor: pointer; }
+  .btn-modal-ok:hover { background: #0a585f; }
+  .btn-modal-cancel { flex: 1; background: transparent; color: var(--gray); border: 2px solid var(--border); padding: 12px; border-radius: 8px; font-size: .95rem; font-weight: 600; cursor: pointer; }
+
+  /* MODAL SETUP */
+  .setup-modal { display: none; position: fixed; inset: 0; background: rgba(10,35,66,.6); backdrop-filter: blur(4px); z-index: 300; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px 16px; }
+  .setup-modal.show { display: flex; }
+  .setup-box { background: var(--white); border-radius: 16px; width: 700px; max-width: 100%; box-shadow: 0 8px 40px rgba(10,35,66,.25); overflow: hidden; margin: auto; }
+  .setup-box .sh { background: var(--navy); color: var(--white); padding: 24px 32px; display: flex; align-items: center; justify-content: space-between; }
+  .setup-box .sh h3 { font-size: 1.15rem; }
+  .setup-box .sh button { background: transparent; border: none; color: var(--white); font-size: 1.4rem; cursor: pointer; opacity: .7; }
+  .setup-box .sh button:hover { opacity: 1; }
+  .setup-body { padding: 32px; }
+  .step-block { margin-bottom: 28px; }
+  .step-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: var(--teal); color: var(--white); border-radius: 50%; font-weight: 800; font-size: .85rem; margin-right: 10px; flex-shrink: 0; }
+  .step-title { font-weight: 700; font-size: 1rem; display: flex; align-items: center; margin-bottom: 10px; }
+  .step-body { background: var(--light); border-radius: 10px; padding: 16px 20px; font-size: .88rem; line-height: 1.7; color: #334; }
+  .step-body code { background: var(--navy); color: var(--gold); padding: 2px 7px; border-radius: 4px; font-size: .85rem; font-family: 'Courier New', monospace; }
+  .step-body pre { background: var(--navy); color: #e0e0e0; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: .82rem; margin-top: 10px; line-height: 1.6; }
+  .step-body pre .hl { color: var(--gold); }
+  .step-body a { color: var(--teal); font-weight: 600; }
+  .url-input-wrap { margin-top: 20px; }
+  .url-input-wrap label { font-weight: 600; font-size: .9rem; display: block; margin-bottom: 8px; }
+  .url-input-wrap input { width: 100%; padding: 12px 14px; border: 2px solid var(--border); border-radius: 8px; font-size: .9rem; outline: none; transition: border-color .2s; }
+  .url-input-wrap input:focus { border-color: var(--teal); }
+  .url-input-wrap input.saved { border-color: var(--green); background: rgba(26,122,74,.06); }
+  .btn-save-url { margin-top: 12px; background: var(--green); color: var(--white); border: none; padding: 11px 28px; border-radius: 8px; font-weight: 700; font-size: .9rem; cursor: pointer; }
+  .save-ok { color: var(--green); font-size: .85rem; margin-top: 8px; font-weight: 600; display: none; }
+
+  /* SPINNER */
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 3px solid var(--border); border-top-color: var(--teal); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 640px) {
+    .question-card, .intro-card { padding: 24px 16px; }
+    .breakdown { grid-template-columns: 1fr; }
+    .admin-stats { grid-template-columns: 1fr; }
+    header { flex-direction: column; gap: 10px; align-items: flex-start; }
+    .tabs { overflow-x: auto; }
+    .result-card { padding: 28px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">CI <span>Itapema</span> — Quiz BANT</div>
+    <div class="subtitle">Diagnóstico no Atendimento ao Cliente</div>
+  </div>
+  <button class="btn-admin" onclick="showAdmin()">📊 Painel Gestor</button>
+</header>
+
+<div class="tabs">
+  <div class="tab active" id="tab-quiz" onclick="switchTab('quiz')">✏️ Quiz</div>
+  <div class="tab" id="tab-admin" onclick="switchTab('admin')">📋 Resultados</div>
+</div>
+
+<!-- QUIZ VIEW -->
+<div class="view active" id="view-quiz">
+  <div class="quiz-wrap">
+    <div id="intro">
+      <div class="intro-card">
+        <h1>Quiz <span class="gold">BANT</span></h1>
+        <p>Teste seu conhecimento sobre diagnóstico e condução do atendimento ao cliente.<br>São <strong>15 questões</strong> com pontuação ao final.</p>
+        <div class="bant-pills">
+          <div class="pill b">B — Orçamento</div>
+          <div class="pill a">A — Autoridade</div>
+          <div class="pill n">N — Necessidade</div>
+          <div class="pill t">T — Tempo</div>
+        </div>
+        <div class="name-block">
+          <label for="playerName">Seu nome completo</label>
+          <input type="text" id="playerName" placeholder="Ex: João Silva" maxlength="60" autocomplete="name">
+        </div>
+        <button class="btn-start" onclick="startQuiz()">Iniciar Quiz →</button>
+      </div>
+    </div>
+
+    <div id="quiz-section" style="display:none;">
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span id="prog-label">Questão 1 de 15</span>
+          <span id="prog-score">0 pts</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+      </div>
+      <div id="question-area"></div>
+      <div class="nav-btns">
+        <button class="btn-nav btn-prev" id="btn-prev" onclick="navigate(-1)" style="display:none">← Anterior</button>
+        <button class="btn-nav btn-next" id="btn-next" onclick="navigate(1)" disabled>Próxima →</button>
+      </div>
+    </div>
+
+    <div id="result-section" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- ADMIN VIEW -->
+<div class="view" id="view-admin">
+  <div class="admin-wrap">
+    <div class="admin-header">
+      <h2>📊 Painel de Resultados</h2>
+      <div class="admin-actions">
+        <button class="btn-setup" onclick="abrirSetup()">⚙️ Configurar Google Sheets</button>
+        <button class="btn-refresh" onclick="loadResults()"><span class="spinner" id="spin-ref" style="display:none"></span>Atualizar</button>
+        <button class="btn-export" onclick="exportCSV()">⬇ Exportar CSV</button>
+      </div>
+    </div>
+
+    <div class="config-banner" id="config-banner" style="display:none;">
+      <div class="cb-icon">⚠️</div>
+      <div class="cb-text">
+        <strong>Conecte ao Google Sheets para ver os resultados online</strong>
+        <span>Sem a URL configurada, os resultados não são salvos. Clique para configurar em 5 minutos.</span>
+      </div>
+      <button onclick="abrirSetup()">Configurar agora</button>
+    </div>
+
+    <div class="admin-stats">
+      <div class="stat-card"><div class="sv" id="st-total">–</div><div class="sl">Participantes</div></div>
+      <div class="stat-card"><div class="sv" id="st-avg">–</div><div class="sl">Média Geral</div></div>
+      <div class="stat-card"><div class="sv" id="st-top">–</div><div class="sl">Maior Pontuação</div></div>
+    </div>
+    <div class="results-table" id="results-table">
+      <div class="empty-state"><h3>Clique em "Atualizar" para carregar resultados</h3><p>Certifique-se de ter configurado o Google Sheets primeiro.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SENHA -->
+<div class="modal-overlay" id="modal-senha">
+  <div class="modal-box">
+    <div class="lock-icon">🔒</div>
+    <h3>Acesso Restrito</h3>
+    <p>Digite a senha do gestor para acessar o painel de resultados.</p>
+    <input type="password" id="senha-input" placeholder="••••••" maxlength="20"
+      onkeydown="if(event.key==='Enter') confirmarSenha()">
+    <div class="modal-error" id="senha-erro"></div>
+    <div class="modal-btns">
+      <button class="btn-modal-cancel" onclick="fecharModal()">Cancelar</button>
+      <button class="btn-modal-ok" onclick="confirmarSenha()">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SETUP GOOGLE SHEETS -->
+<div class="setup-modal" id="modal-setup">
+  <div class="setup-box">
+    <div class="sh">
+      <h3>⚙️ Configuração do Google Sheets — Passo a Passo</h3>
+      <button onclick="fecharSetup()">✕</button>
+    </div>
+    <div class="setup-body">
+
+      <div class="step-block">
+        <div class="step-title"><span class="step-num">1</span> Crie a planilha no Google Sheets</div>
+        <div class="step-body">
+          Acesse <a href="https://sheets.google.com" target="_blank">sheets.google.com</a> com a conta <strong>admricardofares@gmail.com</strong> e crie uma planilha em branco. Dê o nome <strong>Quiz BANT – Resultados</strong>.
+        </div>
+      </div>
+
+      <div class="step-block">
+        <div class="step-title"><span class="step-num">2</span> Abra o Apps Script</div>
+        <div class="step-body">
+          Na planilha, clique no menu <strong>Extensões → Apps Script</strong>. Uma nova aba será aberta com o editor de código.
+        </div>
+      </div>
+
+      <div class="step-block">
+        <div class="step-title"><span class="step-num">3</span> Cole o código abaixo no Apps Script</div>
+        <div class="step-body">
+          Apague tudo que estiver no editor e cole exatamente este código:
+          <pre>
+<span class="hl">function doPost(e) {</span>
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  
+  // Cria cabeçalho se a planilha estiver vazia
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['Nome', 'Pontos', 'Total', '% Acerto', 'Nível', 'Data/Hora']);
+    sheet.getRange(1,1,1,6).setFontWeight('bold').setBackground('#0A2342').setFontColor('#FFFFFF');
+  }
+  
+  var data = JSON.parse(e.postData.contents);
+  var nivel = data.pct >= 85 ? 'Avançado' : data.pct >= 65 ? 'Intermediário' : 'Em desenvolvimento';
+  
+  sheet.appendRow([data.nome, data.pts, data.max, data.pct + '%', nivel, data.data]);
+  
+  return ContentService
+    .createTextOutput(JSON.stringify({ok: true}))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+<span class="hl">function doGet(e) {</span>
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var rows = sheet.getDataRange().getValues();
+  
+  // Pula cabeçalho
+  var data = rows.slice(1).map(function(r) {
+    return { nome: r[0], pts: r[1], max: r[2], pct: parseInt(r[3]), nivel: r[4], data: r[5] };
+  });
+  
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+          Clique em 💾 <strong>Salvar</strong> (Ctrl+S).
+        </div>
+      </div>
+
+      <div class="step-block">
+        <div class="step-title"><span class="step-num">4</span> Publique como aplicativo web</div>
+        <div class="step-body">
+          Clique em <strong>Implantar → Nova implantação</strong>.<br><br>
+          • <strong>Tipo:</strong> Selecione <code>Aplicativo da Web</code><br>
+          • <strong>Executar como:</strong> <code>Eu (admricardofares@gmail.com)</code><br>
+          • <strong>Quem pode acessar:</strong> <code>Qualquer pessoa</code><br><br>
+          Clique em <strong>Implantar</strong>. Autorize as permissões quando solicitado.<br><br>
+          Copie a <strong>URL do aplicativo da web</strong> que aparecer — ela termina em <code>/exec</code>.
+        </div>
+      </div>
+
+      <div class="step-block">
+        <div class="step-title"><span class="step-num">5</span> Cole a URL aqui e salve</div>
+        <div class="step-body">
+          Cole abaixo a URL copiada no passo anterior. Ela ficará salva neste arquivo e os resultados de todos os corretores irão direto para sua planilha.
+        </div>
+        <div class="url-input-wrap">
+          <label>URL do Apps Script (termina em /exec)</label>
+          <input type="text" id="sheets-url-input" placeholder="https://script.google.com/macros/s/.../exec">
+          <button class="btn-save-url" onclick="salvarURL()">✅ Salvar URL e Conectar</button>
+          <div class="save-ok" id="save-ok">✅ URL salva! O quiz já está conectado ao Google Sheets.</div>
+        </div>
+      </div>
+
+      <div class="step-block">
+        <div class="step-title">💡 Dica importante</div>
+        <div class="step-body">
+          Toda vez que você editar o código do Apps Script, precisará criar uma <strong>nova implantação</strong> (não editar a existente) e colar a nova URL aqui novamente. Caso contrário, as alterações não terão efeito.
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// QUESTÕES
+// ═══════════════════════════════════════════════
+const questions = [
+  { section:'Diagnóstico', secClass:'sec-d', q:'O que é o diagnóstico no atendimento ao cliente, segundo a metodologia CRI?', opts:['É apenas fazer perguntas ao cliente para entender o que ele quer.','É uma condução planejada que leva o cliente a revelar suas dores e desejos.','É apresentar os imóveis disponíveis logo no início da conversa.','É o mesmo que uma apresentação comercial sobre o produto.'], correct:1, feedback:'Diagnóstico não é pergunta — é condução planejada. O cliente precisa sair sentindo que foi compreendido e que está falando com alguém preparado.', points:7 },
+  { section:'Diagnóstico', secClass:'sec-d', q:'Quais são os três sentimentos que o cliente deve ter ao final de um diagnóstico bem feito?', opts:['Empolgado, ansioso e com pressa para fechar.','Que foi compreendido, que está com alguém preparado e que o corretor entendeu dores que ele mesmo não tinha clareza.','Que o imóvel é o melhor disponível, que o preço é justo e que a entrega é rápida.','Que o corretor é simpático, conhece o mercado e tem boas opções.'], correct:1, feedback:'Os três sentimentos-chave: 1. Foi compreendido. 2. Está falando com alguém preparado. 3. O corretor entendeu dores que nem ele mesmo tinha clareza ainda.', points:7 },
+  { section:'Diagnóstico', secClass:'sec-d', q:'Qual é o princípio central sobre quem controla o atendimento?', opts:['Quem fala mais domina a reunião.','Quem apresenta mais imóveis tem mais credibilidade.','Quem controla as perguntas controla o atendimento.','Quem chega mais cedo define o ritmo da negociação.'], correct:2, feedback:'"Quem controla as perguntas, controla o atendimento." — Fazer as perguntas certas é a principal ferramenta de condução.', points:7 },
+  { section:'Círculo do Poder', secClass:'sec-d', q:'O que é o "Círculo do Poder" (pesquisa prévia) e por que ele é essencial?', opts:['É um método de apresentação do produto com gatilhos de escassez.','É pesquisar o cliente antes da reunião para entender estilo de vida, padrão financeiro e desejos, mudando totalmente a narrativa.','É um script de vendas com frases prontas para cada tipo de cliente.','É a reunião de alinhamento com o gestor antes de atender o cliente.'], correct:1, feedback:'Ferramentas como Checon, Social Point, Instagram e LinkedIn permitem descobrir quem é o cliente antes da reunião. "O pior cliente para negociar é aquele que você não conhece."', points:7 },
+  { section:'Círculo do Poder', secClass:'sec-d', q:'Qual é o maior erro do corretor ao entrar em uma reunião?', opts:['Não levar material impresso do imóvel.','Não saber o preço exato dos imóveis disponíveis.','Entrar sem objetivo definido.','Não usar terno ou roupa formal.'], correct:2, feedback:'Entrar numa reunião sem objetivo é o maior erro. Toda conversa precisa resultar em: BANT preenchido, próxima reunião marcada e próximo passo definido.', points:7 },
+  { section:'B — Orçamento', secClass:'sec-b', q:'Por que a pergunta "Quanto você quer investir?" é considerada um erro no diagnóstico BANT?', opts:['Porque revela que o corretor não conhece o cliente.','Porque a pergunta direta sobre orçamento trava o cliente.','Porque é considerada invasiva pela legislação do setor.','Porque o cliente geralmente não sabe responder.'], correct:1, feedback:'A pergunta direta sobre valores trava o cliente. O objetivo é fazer ele revelar naturalmente o padrão financeiro através de perguntas contextuais.', points:7 },
+  { section:'B — Orçamento', secClass:'sec-b', q:'Qual das alternativas é uma pergunta adequada para descobrir o orçamento do cliente de forma indireta?', opts:['"Qual é o limite máximo que você pode gastar?"','"Você vai pagar à vista ou parcelado?"','"Você vai utilizar recurso próprio, financiamento ou venda de algum ativo?"','"Você já tem carta de crédito aprovada?"'], correct:2, feedback:'Perguntar sobre a origem do recurso revela o padrão financeiro de forma natural, sem colocar o cliente na defensiva.', points:7 },
+  { section:'A — Autoridade', secClass:'sec-a', q:'Por que muitas vendas morrem no processo, segundo a metodologia BANT?', opts:['Porque o produto não atende as expectativas do cliente.','Porque o preço é sempre acima da capacidade do cliente.','Porque o decisor real nunca participou da reunião.','Porque o corretor não fez um bom tour no imóvel.'], correct:2, feedback:'Muitas vendas morrem porque o verdadeiro decisor nunca participou da reunião. Identificar quem decide é fundamental antes de avançar.', points:7 },
+  { section:'A — Autoridade', secClass:'sec-a', q:'Qual pergunta ajuda a identificar o papel da esposa/companheiro(a) na tomada de decisão?', opts:['"Sua esposa também vai vir nas próximas visitas?"','"Sua esposa participa mais da escolha estética ou financeira?"','"Você precisa consultar mais alguém antes de decidir?"','"Quando posso falar com sua esposa diretamente?"'], correct:1, feedback:'"Sua esposa participa mais da escolha estética ou financeira?" — essa pergunta revela o papel de cada decisor sem deixar o cliente na defensiva.', points:7 },
+  { section:'N — Necessidade', secClass:'sec-n', q:'Por que a etapa N (Necessidade) é considerada a mais importante do diagnóstico BANT?', opts:['Porque define o preço máximo que o cliente pagará.','Porque o cliente compra pela emoção e a etapa cava dor, desejo, sonho e frustração.','Porque é a única etapa em que o corretor pode falar do produto.','Porque determina o prazo de financiamento disponível.'], correct:1, feedback:'O cliente compra pela emoção, depois justifica pela lógica. A etapa N é onde se cava: dor, desejo, sonho, desconforto e frustração — acelerando a venda.', points:7 },
+  { section:'N — Necessidade', secClass:'sec-n', q:'Qual das perguntas abaixo gera emoção e acelera a venda conforme a metodologia?', opts:['"Quantos quartos você precisa no mínimo?"','"Qual é o bairro de preferência?"','"Quando você imagina esse imóvel pronto, qual cena vem na sua cabeça?"','"Você prefere imóvel novo ou usado?"'], correct:2, feedback:'"Quando você imagina esse imóvel pronto, qual cena vem na sua cabeça?" — essa pergunta transporta o cliente emocionalmente, tornando a venda sobre família, status e futuro, não sobre apartamento.', points:7 },
+  { section:'N — Necessidade', secClass:'sec-n', q:'A frase "Aqui a venda acelera, não é mais sobre apartamento e sim sobre família, status, futuro" se refere a qual etapa do BANT?', opts:['B — Orçamento, ao revelar o ticket médio desejado.','A — Autoridade, ao identificar os decisores.','N — Necessidade, ao cavar dores e desejos do cliente.','T — Tempo, ao criar urgência na decisão.'], correct:2, feedback:'A etapa N — Necessidade é onde a venda se transforma. Ao cavar dores e desejos, o foco sai do imóvel e vai para o que o imóvel representa na vida do cliente.', points:7 },
+  { section:'T — Tempo', secClass:'sec-t', q:'Qual é a diferença entre Timing e a pergunta "Quando você quer comprar?"?', opts:['Não há diferença; as duas perguntas têm o mesmo objetivo.','Timing é entender a urgência real; a pergunta direta não revela urgência, apenas uma data vaga.','Timing é usado apenas para clientes investidores, não para compradores de moradia.','A pergunta "Quando quer comprar?" é mais eficaz pois é direta.'], correct:1, feedback:'Timing não é "Quando você quer comprar?" — é entender urgência. Quanto mais específico o cliente é, mais perto ele está da decisão.', points:7 },
+  { section:'T — Tempo', secClass:'sec-t', q:'Como identificar um cliente QUENTE em relação ao T (Tempo)?', opts:['Cliente que visita muitos imóveis na semana.','Cliente que possui dor, urgência e motivo claro ("Quero resolver até agosto porque minha filha começa a estudar aqui").','Cliente que pede desconto desde a primeira conversa.','Cliente que já visitou o imóvel mais de uma vez.'], correct:1, feedback:'Cliente quente: possui dor + possui urgência + possui motivo claro. Exemplo: "Quero resolver até agosto porque minha filha começa a estudar aqui." Cliente frio: "Só estou olhando."', points:7 },
+  { section:'Fechamento do Diagnóstico', secClass:'sec-d', q:'Ao final do diagnóstico, o que o corretor deve fazer e por quê?', opts:['Apresentar imediatamente os três melhores imóveis disponíveis.','Pedir para o cliente assinar uma proposta de intenção.','Resumir tudo o que foi levantado, validando com o cliente para gerar conexão, autoridade e confiança.','Enviar um e-mail com o relatório completo da reunião.'], correct:2, feedback:'O corretor deve resumir tudo: "Então hoje o teu foco é um imóvel mais moderno, com vista mar... Estou certo?" Isso gera: conexão, validação, autoridade e confiança.', points:7 }
+];
+
+const MAX_SCORE = questions.reduce((a, q) => a + q.points, 0);
+
+// ═══════════════════════════════════════════════
+// ESTADO
+// ═══════════════════════════════════════════════
+let playerName = '';
+let current = 0;
+let answers = new Array(questions.length).fill(null);
+let score = 0;
+
+// ═══════════════════════════════════════════════
+// URL DO GOOGLE SHEETS (configurável pelo gestor)
+// ═══════════════════════════════════════════════
+const STORAGE_KEY = 'bant_sheets_url';
+
+function getSheetsURL() {
+  return localStorage.getItem(STORAGE_KEY) || '';
+}
+
+function salvarURL() {
+  const url = document.getElementById('sheets-url-input').value.trim();
+  if (!url.startsWith('https://script.google.com')) {
+    alert('URL inválida. Certifique-se de copiar a URL correta do Apps Script.');
+    return;
+  }
+  localStorage.setItem(STORAGE_KEY, url);
+  document.getElementById('sheets-url-input').classList.add('saved');
+  document.getElementById('save-ok').style.display = 'block';
+  document.getElementById('config-banner').style.display = 'none';
+  setTimeout(() => fecharSetup(), 1800);
+}
+
+// ═══════════════════════════════════════════════
+// SALVAR RESULTADO NO GOOGLE SHEETS
+// ═══════════════════════════════════════════════
+async function saveResult(name, pts, pct) {
+  const url = getSheetsURL();
+  if (!url) {
+    console.warn('URL do Google Sheets não configurada.');
+    return;
+  }
+  const payload = {
+    nome: name,
+    pts: pts,
+    max: MAX_SCORE,
+    pct: pct,
+    data: new Date().toLocaleString('pt-BR')
+  };
+  try {
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  } catch(e) {
+    console.error('Erro ao salvar resultado:', e);
+  }
+}
+
+// ═══════════════════════════════════════════════
+// CARREGAR RESULTADOS DO GOOGLE SHEETS
+// ═══════════════════════════════════════════════
+async function loadAllResults() {
+  const url = getSheetsURL();
+  if (!url) return null;
+  try {
+    const resp = await fetch(url + '?v=' + Date.now());
+    const data = await resp.json();
+    return Array.isArray(data) ? data : [];
+  } catch(e) {
+    console.error('Erro ao carregar resultados:', e);
+    return null;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// QUIZ
+// ═══════════════════════════════════════════════
+function startQuiz() {
+  playerName = document.getElementById('playerName').value.trim();
+  if (!playerName) {
+    document.getElementById('playerName').focus();
+    document.getElementById('playerName').style.borderColor = 'var(--red)';
+    return;
+  }
+  document.getElementById('intro').style.display = 'none';
+  document.getElementById('quiz-section').style.display = 'block';
+  current = 0; answers = new Array(questions.length).fill(null); score = 0;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  document.getElementById('prog-label').textContent = `Questão ${current+1} de ${total}`;
+  document.getElementById('prog-score').textContent = `${score} pts`;
+  document.getElementById('prog-fill').style.width = (((current+1)/total)*100) + '%';
+
+  const letters = ['A','B','C','D'];
+  const selected = answers[current];
+  const answered = selected !== null;
+
+  const optsHtml = q.opts.map((opt, i) => {
+    let cls = 'option';
+    if (answered) { if (i===q.correct) cls+=' correct'; else if (i===selected) cls+=' wrong'; }
+    else if (i===selected) cls+=' selected';
+    const oc = answered ? '' : `onclick="selectOpt(${i})"`;
+    return `<div class="${cls}" ${oc}><span class="opt-letter">${letters[i]}</span>${opt}</div>`;
+  }).join('');
+
+  const feedbackHtml = answered ? `<div class="feedback ${selected===q.correct?'ok':'err'} show">${selected===q.correct?'✅':'❌'} <strong>${selected===q.correct?'Correto!':'Resposta incorreta.'}</strong> ${q.feedback}</div>` : '';
+  const isLast = current === total-1;
+  document.getElementById('btn-next').textContent = isLast ? 'Ver Resultado →' : 'Próxima →';
+  document.getElementById('btn-next').disabled = !answered;
+  document.getElementById('btn-prev').style.display = current > 0 ? 'inline-block' : 'none';
+
+  document.getElementById('question-area').innerHTML = `
+    <div class="question-card">
+      <div class="section-label ${q.secClass}">${q.section}</div>
+      <h2><span class="q-num">Q${current+1}.</span> ${q.q}</h2>
+      <div class="options">${optsHtml}</div>
+      ${feedbackHtml}
+    </div>`;
+}
+
+function selectOpt(i) {
+  if (answers[current] !== null) return;
+  answers[current] = i;
+  if (i === questions[current].correct) score += questions[current].points;
+  document.getElementById('btn-next').disabled = false;
+  renderQuestion();
+}
+
+function navigate(dir) {
+  if (dir===1 && current===questions.length-1) { showResult(); return; }
+  current = Math.max(0, Math.min(questions.length-1, current+dir));
+  renderQuestion();
+}
+
+async function showResult() {
+  document.getElementById('quiz-section').style.display = 'none';
+  const pct = Math.round((score/MAX_SCORE)*100);
+  let medal='🥇', msg='', badge='';
+  if (pct>=85) { medal='🥇'; msg='Excelente! Você domina a metodologia BANT e está pronto para aplicá-la no atendimento.'; badge='Avançado'; }
+  else if (pct>=65) { medal='🥈'; msg='Bom desempenho! Revise os pontos em que errou e pratique as perguntas de diagnóstico.'; badge='Intermediário'; }
+  else { medal='🥉'; msg='Continue estudando! Releia o material e refaça o quiz para fixar a metodologia BANT.'; badge='Em desenvolvimento'; }
+
+  const secs = {};
+  questions.forEach((q,i) => {
+    if (!secs[q.section]) secs[q.section]={earned:0,max:0};
+    secs[q.section].max += q.points;
+    if (answers[i]===q.correct) secs[q.section].earned += q.points;
+  });
+
+  const bkHtml = Object.entries(secs).map(([sec,s]) => `
+    <div class="bk-item"><div class="bk-label">${sec}</div>
+    <div class="bk-val">${s.earned} <span style="font-size:.8rem;font-weight:400;color:var(--gray)">/ ${s.max}</span></div></div>`).join('');
+
+  document.getElementById('result-section').innerHTML = `
+    <div class="result-card">
+      <div style="font-size:2.8rem;margin-bottom:12px">${medal}</div>
+      <div class="score-circle">${pct}%<small>de acerto</small></div>
+      <h2>${playerName}</h2>
+      <p class="msg">${msg}</p>
+      <p style="font-size:.88rem;color:var(--gray);margin-bottom:4px">Pontuação: <strong style="color:var(--navy)">${score} de ${MAX_SCORE} pts</strong> · Nível: <strong>${badge}</strong></p>
+      <div class="breakdown">${bkHtml}</div>
+      <p style="font-size:.82rem;color:var(--gray);margin-top:16px">✅ Seu resultado foi registrado!</p>
+      <button class="btn-restart" onclick="restartQuiz()">↩ Refazer Quiz</button>
+    </div>`;
+  document.getElementById('result-section').style.display = 'block';
+  await saveResult(playerName, score, pct);
+}
+
+function restartQuiz() {
+  document.getElementById('result-section').style.display = 'none';
+  document.getElementById('result-section').innerHTML = '';
+  document.getElementById('playerName').value = '';
+  document.getElementById('playerName').style.borderColor = '';
+  document.getElementById('intro').style.display = 'block';
+}
+
+// ═══════════════════════════════════════════════
+// ADMIN — SENHA
+// ═══════════════════════════════════════════════
+const ADMIN_PASS = '112621';
+let adminAutenticado = false;
+
+function switchTab(t) {
+  if (t==='admin' && !adminAutenticado) { abrirModal(); return; }
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('view-'+t).classList.add('active');
+  if (t==='admin') loadResults();
+}
+
+function showAdmin() { if (!adminAutenticado) { abrirModal(); return; } switchTab('admin'); }
+
+function abrirModal() {
+  document.getElementById('senha-input').value = '';
+  document.getElementById('senha-erro').textContent = '';
+  document.getElementById('senha-input').classList.remove('error');
+  document.getElementById('modal-senha').classList.add('show');
+  setTimeout(() => document.getElementById('senha-input').focus(), 100);
+}
+
+function fecharModal() { document.getElementById('modal-senha').classList.remove('show'); }
+
+function confirmarSenha() {
+  const val = document.getElementById('senha-input').value;
+  if (val===ADMIN_PASS) {
+    adminAutenticado = true; fecharModal(); switchTab('admin');
+  } else {
+    const input = document.getElementById('senha-input');
+    input.classList.remove('error'); void input.offsetWidth; input.classList.add('error');
+    document.getElementById('senha-erro').textContent = 'Senha incorreta. Tente novamente.';
+    input.value = ''; input.focus();
+  }
+}
+
+// ═══════════════════════════════════════════════
+// ADMIN — SETUP
+// ═══════════════════════════════════════════════
+function abrirSetup() {
+  const url = getSheetsURL();
+  const input = document.getElementById('sheets-url-input');
+  input.value = url;
+  if (url) { input.classList.add('saved'); document.getElementById('save-ok').style.display='block'; }
+  else { input.classList.remove('saved'); document.getElementById('save-ok').style.display='none'; }
+  document.getElementById('modal-setup').classList.add('show');
+}
+function fecharSetup() { document.getElementById('modal-setup').classList.remove('show'); }
+
+// ═══════════════════════════════════════════════
+// ADMIN — CARREGAR RESULTADOS
+// ═══════════════════════════════════════════════
+async function loadResults() {
+  const url = getSheetsURL();
+  if (!url) {
+    document.getElementById('config-banner').style.display = 'flex';
+    document.getElementById('results-table').innerHTML = `<div class="empty-state"><h3>⚙️ Google Sheets não configurado</h3><p>Clique em "Configurar Google Sheets" para conectar e começar a receber os resultados.</p></div>`;
+    document.getElementById('st-total').textContent='–';
+    document.getElementById('st-avg').textContent='–';
+    document.getElementById('st-top').textContent='–';
+    return;
+  }
+
+  document.getElementById('config-banner').style.display = 'none';
+  document.getElementById('spin-ref').style.display = 'inline-block';
+  const rows = await loadAllResults();
+  document.getElementById('spin-ref').style.display = 'none';
+
+  if (rows===null) {
+    document.getElementById('results-table').innerHTML = `<div class="empty-state"><h3>❌ Erro ao conectar</h3><p>Verifique se a URL do Apps Script está correta e se a planilha foi publicada como "Qualquer pessoa".</p></div>`;
+    return;
+  }
+  if (!rows.length) {
+    document.getElementById('results-table').innerHTML = `<div class="empty-state"><h3>Nenhum resultado ainda</h3><p>Os resultados aparecerão aqui conforme a equipe responder ao quiz.</p></div>`;
+    document.getElementById('st-total').textContent='0'; document.getElementById('st-avg').textContent='–'; document.getElementById('st-top').textContent='–';
+    return;
+  }
+
+  rows.sort((a,b) => b.pts - a.pts);
+  const avg = Math.round(rows.reduce((s,r)=>s+parseInt(r.pct),0)/rows.length);
+  const top = parseInt(rows[0].pct);
+
+  document.getElementById('st-total').textContent = rows.length;
+  document.getElementById('st-avg').textContent = avg+'%';
+  document.getElementById('st-top').textContent = top+'%';
+
+  const rowsHtml = rows.map((r,i) => {
+    const p = parseInt(r.pct);
+    const cls = p>=85?'badge-a':p>=65?'badge-b':'badge-c';
+    return `<tr>
+      <td>${i+1}º</td>
+      <td><strong>${r.nome}</strong></td>
+      <td>${r.pts} / ${r.max||MAX_SCORE}</td>
+      <td><strong>${r.pct}</strong></td>
+      <td><span class="badge ${cls}">${r.nivel}</span></td>
+      <td style="color:var(--gray);font-size:.82rem">${r.data}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('results-table').innerHTML = `
+    <table>
+      <thead><tr><th>#</th><th>Nome</th><th>Pontos</th><th>% Acerto</th><th>Nível</th><th>Data/Hora</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>`;
+}
+
+async function exportCSV() {
+  const url = getSheetsURL();
+  if (!url) { alert('Configure o Google Sheets primeiro.'); return; }
+  const rows = await loadAllResults();
+  if (!rows || !rows.length) { alert('Nenhum resultado para exportar.'); return; }
+  const header = 'Nome,Pontos,Total,% Acerto,Nível,Data\n';
+  const body = rows.map(r => `"${r.nome}",${r.pts},${r.max||MAX_SCORE},${r.pct},"${r.nivel}","${r.data}"`).join('\n');
+  const blob = new Blob([header+body], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'resultados_quiz_bant.csv'; a.click();
+}
+</script>
+</body>
+</html>
